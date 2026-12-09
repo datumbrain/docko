@@ -1,0 +1,45 @@
+name: Pages
+
+# The site is rebuilt whenever a release is published, so its download
+# buttons always point at the newest DMGs. It can also be run by hand.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # deploy-pages looks its artifact up through the Actions API.
+  actions: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/build-site.sh "${{ github.event.release.tag_name }}"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out/site
+
+  # A job of its own: straight after the upload, the artifact lookup sometimes
+  # finds nothing yet. A new runner gives GitHub time to list it.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

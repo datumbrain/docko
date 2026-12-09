@@ -1,0 +1,109 @@
+/* docko: Catppuccin. Latte in light mode, Frappé in dark (the lightest of the
+   three dark flavours). One accent, peach, worn only by the logo and the Run
+   button. State is a dot plus a word, never a coloured strip.
+   Fonts are vendored (offline desktop app): Space Grotesk for headings, Work
+   Sans for text, Space Mono for anything measured (ports, sizes, ids).
+   Palette: https://catppuccin.com/palette */
+
+@font-face { font-family: "Space Grotesk"; src: url("./assets/fonts/space-grotesk-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: block; }
+@font-face { font-family: "Space Grotesk"; src: url("./assets/fonts/space-grotesk-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: block; }
+@font-face { font-family: "Work Sans"; src: url("./assets/fonts/WorkSans-Regular-latin.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Work Sans"; src: url("./assets/fonts/WorkSans-Medium-latin.woff2") format("woff2"); font-weight: 500; font-display: block; }
+@font-face { font-family: "Work Sans"; src: url("./assets/fonts/WorkSans-SemiBold-latin.woff2") format("woff2"); font-weight: 600; font-display: block; }
+@font-face { font-family: "Space Mono"; src: url("./assets/fonts/SpaceMono-Regular-latin.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Space Mono"; src: url("./assets/fonts/SpaceMono-Bold-latin.woff2") format("woff2"); font-weight: 700; font-display: block; }
+
+:root {
+  color-scheme: light dark;
+  /* Latte */
+  --bg: #e6e9ef;          /* mantle */
+  --surface: #eff1f5;     /* base */
+  --surface-2: #dce0e8;   /* crust */
+  --line: #ccd0da;        /* surface0 */
+  --ink: #4c4f69;         /* text */
+  --ink-2: #6c6f85;       /* subtext0 */
+  --ink-3: #9ca0b0;       /* overlay0 */
+  --accent: #fe640b;      /* peach */
+  --accent-ink: #eff1f5;
+  --ok: #40a02b;          /* green */
+  --warn: #df8e1d;        /* yellow */
+  --danger: #d20f39;      /* red */
+  --danger-soft: color-mix(in srgb, #d20f39 12%, #eff1f5);
+  --scrim: rgba(76, 79, 105, .28);
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(76, 79, 105, .06), 0 8px 24px -16px rgba(76, 79, 105, .35);
+  --head: "Space Grotesk", system-ui, sans-serif;
+  --body: "Work Sans", system-ui, sans-serif;
+  --mono: "Space Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Frappé */
+    --bg: #292c3c;        /* mantle */
+    --surface: #303446;   /* base */
+    --surface-2: #414559; /* surface0 */
+    --line: #414559;      /* surface0 */
+    --ink: #c6d0f5;       /* text */
+    --ink-2: #a5adce;     /* subtext0 */
+    --ink-3: #737994;     /* overlay0 */
+    --accent: #ef9f76;    /* peach */
+    --accent-ink: #232634;
+    --ok: #a6d189;        /* green */
+    --warn: #e5c890;      /* yellow */
+    --danger: #e78284;    /* red */
+    --danger-soft: color-mix(in srgb, #e78284 16%, #303446);
+    --scrim: rgba(35, 38, 52, .5);
+    --shadow: 0 1px 2px rgba(35, 38, 52, .35), 0 8px 24px -16px rgba(35, 38, 52, .8);
+  }
+}
+
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 14px/1.45 var(--body);
+  -webkit-font-smoothing: antialiased;
+  user-select: none; -webkit-user-select: none;
+  overflow: hidden;
+}
+h1, h2, h3 { font-family: var(--head); font-weight: 700; margin: 0; letter-spacing: -0.02em; }
+button { font: inherit; color: inherit; }
+input, textarea { font: inherit; color: inherit; user-select: text; -webkit-user-select: text; }
+.mono { font-family: var(--mono); font-size: 12px; }
+.faint { color: var(--ink-2); }
+
+/* buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 30px; padding: 0 12px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--surface);
+  font-weight: 500; font-size: 13px; cursor: pointer; white-space: nowrap;
+}
+.btn:hover { border-color: var(--ink-3); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.05); }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--ink-2); }
+.btn.ghost:hover { background: var(--surface-2); color: var(--ink); }
+.icon-btn {
+  display: inline-grid; place-items: center; width: 28px; height: 28px;
+  border-radius: 7px; border: 0; background: transparent; color: var(--ink-2); cursor: pointer;
+}
+.icon-btn:hover { background: var(--surface-2); color: var(--ink); }
+.icon-btn:disabled { opacity: .35; cursor: default; background: transparent; }
+.icon-btn.danger:hover { color: var(--danger); background: var(--danger-soft); }
+.icon-btn.armed { color: var(--danger); background: var(--danger-soft); width: auto; padding: 0 8px; font-size: 12px; font-weight: 600; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* status dot + word */
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--ink-3); }
+.dot.running { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 18%, transparent); }
+.dot.paused, .dot.restarting { background: var(--warn); }
+.dot.dead { background: var(--danger); }
+.dot.ring { background: transparent; border: 1.5px solid var(--ink-3); }
+
+.spin { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 10px; border: 3px solid var(--bg); }

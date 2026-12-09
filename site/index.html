@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>docko: a stupidly simple Docker app for your Mac</title>
+<meta name="description" content="docko shows what is running in Docker and lets you start, stop, read logs and run an image. Nothing else. Free for macOS.">
+<meta property="og:title" content="docko">
+<meta property="og:description" content="A stupidly simple Docker app for your Mac.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://datumbrain.github.io/docko/">
+<meta property="og:image" content="https://datumbrain.github.io/docko/assets/appicon.png">
+<link rel="canonical" href="https://datumbrain.github.io/docko/">
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<link rel="apple-touch-icon" href="assets/appicon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap top">
+  <a class="brand" href="./"><img src="assets/logo.svg" width="28" height="28" alt=""> docko</a>
+  <a class="gh" href="https://github.com/datumbrain/docko">GitHub</a>
+</header>
+
+<main class="wrap">
+  <section class="intro">
+    <h1>Docker, without the clutter.</h1>
+    <p class="lede">docko is a small Mac app that shows what is running in Docker and lets you start, stop, restart, read logs and run an image. That is all it does.</p>
+    <div class="get">
+      <a class="btn primary" href="__ARM_URL__">Download for Apple Silicon</a>
+      <a class="btn" href="__INTEL_URL__">Intel</a>
+    </div>
+    <p class="meta"><span class="mono">__VERSION__</span> · macOS · needs Docker Desktop, OrbStack or colima · <a href="__NOTES_URL__">release notes</a></p>
+  </section>
+
+  <figure class="shot">
+    <img src="assets/screenshot.svg" width="840" height="470" alt="docko showing a compose stack with three containers and one standalone container">
+  </figure>
+
+  <section class="cols">
+    <div>
+      <h2>What it shows</h2>
+      <ul>
+        <li>Containers grouped by compose project, with a dot and a word for their state</li>
+        <li>Published ports you click to open in the browser</li>
+        <li>Health, CPU and memory</li>
+        <li>Images and volumes, with a remove button</li>
+      </ul>
+    </div>
+    <div>
+      <h2>What it does</h2>
+      <ul>
+        <li>Start, stop and restart a container or a whole stack</li>
+        <li>Logs in a side panel that follows along</li>
+        <li><span class="mono">docker run</span> from a short form</li>
+        <li>Everything from the keyboard with <kbd>⌘K</kbd></li>
+      </ul>
+    </div>
+    <div>
+      <h2>How</h2>
+      <ul>
+        <li>It drives the <span class="mono">docker</span> command you already have</li>
+        <li>It listens to Docker's own event stream instead of polling</li>
+        <li>No account, no telemetry, nothing leaves your Mac</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <span>Made by <a href="https://datumbrain.com">Datum Brain</a></span>
+  <a href="https://github.com/datumbrain/docko/releases">All releases</a>
+</footer>
+</body>
+</html>

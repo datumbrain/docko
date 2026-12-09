@@ -1,0 +1,19 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "docko",
+  "outputfilename": "docko",
+  "frontend:install": "npm install",
+  "frontend:build": "npm run build",
+  "frontend:dev:watcher": "npm run dev",
+  "frontend:dev:serverUrl": "auto",
+  "author": {
+    "name": "Fahad Siddiqui"
+  },
+  "info": {
+    "companyName": "Datum Brain",
+    "productName": "docko",
+    "productVersion": "0.1.0",
+    "copyright": "Copyright Datum Brain",
+    "comments": "A small, quiet Docker manager"
+  }
+}

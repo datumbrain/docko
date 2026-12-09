@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- macOS icon grid: 824px rounded square centred on a 1024 canvas -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#eff1f5"/>
+  <g transform="translate(512 528) scale(10.6) translate(-32 -31)">
+    <rect x="19" y="9" width="26" height="19" rx="4" fill="#fe640b"/>
+    <rect x="4" y="34" width="26" height="19" rx="4" fill="#4c4f69"/>
+    <rect x="34" y="34" width="26" height="19" rx="4" fill="#4c4f69"/>
+    <g stroke="#eff1f5" stroke-width="1.6" stroke-linecap="round" opacity=".9">
+      <path d="M26 14v9M32 14v9M38 14v9"/>
+      <path d="M11 39v9M17 39v9M23 39v9"/>
+      <path d="M41 39v9M47 39v9M53 39v9"/>
+    </g>
+  </g>
+</svg>

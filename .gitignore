@@ -1,0 +1,12 @@
+build/bin/
+frontend/dist/*
+!frontend/dist/.gitkeep
+frontend/wailsjs/
+node_modules/
+/dist/
+.env*
+.DS_Store
+frontend/package.json.md5
+/out/
+CLAUDE.md
+.claude/

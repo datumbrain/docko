@@ -1,0 +1,58 @@
+/* docko site: the app's own Catppuccin Latte / Frappe palette and fonts. */
+@font-face { font-family: "Space Grotesk"; src: url("assets/fonts/space-grotesk-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Work Sans"; src: url("assets/fonts/WorkSans-Regular-latin.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Work Sans"; src: url("assets/fonts/WorkSans-Medium-latin.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Work Sans"; src: url("assets/fonts/WorkSans-SemiBold-latin.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Space Mono"; src: url("assets/fonts/SpaceMono-Regular-latin.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+
+:root {
+  color-scheme: light dark;
+  --bg: #e6e9ef; --surface: #eff1f5; --line: #ccd0da;
+  --ink: #4c4f69; --ink-2: #6c6f85; --ink-3: #9ca0b0;
+  --accent: #fe640b; --accent-ink: #eff1f5;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #292c3c; --surface: #303446; --line: #414559;
+    --ink: #c6d0f5; --ink-2: #a5adce; --ink-3: #737994;
+    --accent: #ef9f76; --accent-ink: #232634;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 "Work Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+h1, h2 { font-family: "Space Grotesk", system-ui, sans-serif; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+.mono { font-family: "Space Mono", ui-monospace, Menlo, monospace; font-size: .86em; }
+kbd { font: 12px -apple-system, "Helvetica Neue", sans-serif; padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); }
+
+.wrap { width: min(980px, calc(100% - 40px)); margin: 0 auto; }
+.top { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+.brand { display: flex; align-items: center; gap: 10px; font: 700 20px "Space Grotesk", sans-serif; letter-spacing: -0.02em; text-decoration: none; }
+.gh { color: var(--ink-2); text-decoration: none; font-weight: 500; }
+.gh:hover { color: var(--ink); }
+
+.intro { padding: 56px 0 36px; max-width: 640px; }
+h1 { font-size: clamp(34px, 6vw, 52px); line-height: 1.05; }
+.lede { font-size: 19px; color: var(--ink-2); margin: 18px 0 28px; }
+.get { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--surface); font-weight: 600; text-decoration: none;
+}
+.btn:hover { border-color: var(--ink-3); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.05); }
+.meta { color: var(--ink-3); font-size: 14px; margin-top: 14px; }
+.meta .mono, .meta a { color: var(--ink-2); }
+
+.shot { margin: 8px 0 64px; }
+.shot img { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: 0 30px 70px -40px rgba(35, 38, 52, .55); }
+
+.cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; padding-bottom: 64px; }
+.cols h2 { font-size: 18px; margin-bottom: 10px; }
+.cols ul { margin: 0; padding: 0; list-style: none; color: var(--ink-2); }
+.cols li { padding: 7px 0; border-top: 1px solid var(--line); }
+@media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+
+.foot { display: flex; justify-content: space-between; padding: 24px 0 40px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 14px; }

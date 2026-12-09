@@ -1,0 +1,119 @@
+package docker
+
+import (
+	"reflect"
+	"testing"
+)
+
+func TestParsePorts(t *testing.T) {
+	got := ParsePorts("0.0.0.0:8080->80/tcp, :::8080->80/tcp, 5432/tcp, 127.0.0.1:9000->9000/udp, 0.0.0.0:7000-7001->7000-7001/tcp")
+	want := []Port{{8080, 80, "tcp"}, {9000, 9000, "udp"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+	if ParsePorts("") != nil {
+		t.Fatal("empty column should give no ports")
+	}
+}
+
+func TestParseLabels(t *testing.T) {
+	m := parseLabels("com.docker.compose.project=shop,com.docker.compose.service=db,empty=")
+	if m["com.docker.compose.project"] != "shop" || m["com.docker.compose.service"] != "db" {
+		t.Fatalf("got %v", m)
+	}
+}
+
+func TestJSONLines(t *testing.T) {
+	rows, err := jsonLines[psRow]([]byte(`{"ID":"a","Names":"web","State":"running"}` + "\n\n" + `{"ID":"b","Names":"db","State":"exited"}` + "\n"))
+	if err != nil || len(rows) != 2 || rows[1].Names != "db" {
+		t.Fatalf("got %v %v", rows, err)
+	}
+	if _, err := jsonLines[psRow]([]byte("not json")); err == nil {
+		t.Fatal("want error on garbage")
+	}
+}
+
+func TestRunArgs(t *testing.T) {
+	got, err := RunArgs(RunSpec{
+		Image:   "nginx:alpine",
+		Name:    "web",
+		Ports:   []string{"8080:80", " "},
+		Env:     []string{"A=1", ""},
+		Command: "nginx -g 'daemon off;'",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"run", "-d", "--name", "web", "-p", "8080:80", "-e", "A=1", "nginx:alpine", "nginx", "-g", "daemon off;"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestRunArgsRejectsFlags(t *testing.T) {
+	bad := []RunSpec{
+		{Image: ""},
+		{Image: "--privileged"},
+		{Image: "nginx", Name: "-v"},
+		{Image: "nginx", Ports: []string{"--network=host"}},
+		{Image: "nginx", Env: []string{"novalue"}},
+		{Image: "nginx", Env: []string{"=x"}},
+	}
+	for _, s := range bad {
+		if _, err := RunArgs(s); err == nil {
+			t.Errorf("want error for %+v", s)
+		}
+	}
+}
+
+func TestActValidates(t *testing.T) {
+	c := &Client{bin: "/nonexistent"}
+	if err := c.Act(t.Context(), "explode", []string{"x"}); err == nil {
+		t.Error("unknown verb accepted")
+	}
+	if err := c.Act(t.Context(), "stop", nil); err == nil {
+		t.Error("empty id list accepted")
+	}
+	if err := c.Act(t.Context(), "stop", []string{"--all"}); err == nil {
+		t.Error("flag-like id accepted")
+	}
+}
+
+func TestEventRelevant(t *testing.T) {
+	cases := map[Event]bool{
+		{Type: "container", Action: "start"}:                        true,
+		{Type: "container", Action: "health_status: healthy"}:       true,
+		{Type: "container", Action: "exec_start: /bin/sh -c check"}: false,
+		{Type: "container", Action: "top"}:                          false,
+		{Type: "image", Action: "pull"}:                             true,
+		{Type: "volume", Action: "destroy"}:                         true,
+		{Type: "network", Action: "connect"}:                        false,
+	}
+	for e, want := range cases {
+		if e.Relevant() != want {
+			t.Errorf("%s %q: got %v", e.Type, e.Action, !want)
+		}
+	}
+}
+
+func TestSplitCommand(t *testing.T) {
+	cases := map[string][]string{
+		"":                         nil,
+		"  sleep   10 ":            {"sleep", "10"},
+		`sh -c "echo hi; sleep 1"`: {"sh", "-c", "echo hi; sleep 1"},
+		`echo 'a "b" c' d\ e`:      {"echo", `a "b" c`, "d e"},
+		`printf ""`:                {"printf", ""},
+		`echo "it's"`:              {"echo", "it's"},
+	}
+	for in, want := range cases {
+		got, err := SplitCommand(in)
+		if err != nil || !reflect.DeepEqual(got, want) {
+			t.Errorf("%q: got %q, %v; want %q", in, got, err, want)
+		}
+	}
+	for _, bad := range []string{`echo "open`, `echo 'open`, `echo \`} {
+		if _, err := SplitCommand(bad); err == nil {
+			t.Errorf("%q: want an error", bad)
+		}
+	}
+}
