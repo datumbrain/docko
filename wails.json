@@ -12,7 +12,7 @@
   "info": {
     "companyName": "Datum Brain",
     "productName": "docko",
-    "productVersion": "0.1.0",
+    "productVersion": "1.0.0",
     "copyright": "Copyright Datum Brain",
     "comments": "A small, quiet Docker manager"
   }
