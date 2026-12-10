@@ -1,10 +1,22 @@
 name: Pages
 
 # The site is rebuilt whenever a release is published, so its download
-# buttons always point at the newest DMGs. It can also be run by hand.
+# buttons always point at the newest DMGs, and whenever main changes something
+# the site is made from (a push has no tag, so the script looks up the latest
+# release). It can also be run by hand.
 on:
   release:
     types: [published]
+  push:
+    branches: [main]
+    paths:
+      - site/**
+      - docs/images/screenshot.svg
+      - build/logo/docko-icon.svg
+      - build/appicon.png
+      - frontend/src/assets/fonts/**
+      - scripts/build-site.sh
+      - .github/workflows/pages.yml
   workflow_dispatch:
 
 permissions:
