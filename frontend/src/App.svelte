@@ -276,7 +276,7 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
 
     <div class="right" style="--wails-draggable: no-drag">
       <button class="btn ghost kbd" title="Search and actions" onclick={openPalette} disabled={!status?.ok}>
-        <Search size={14} /> Actions <kbd>⌘K</kbd>
+        <Search size={14} /><span class="lbl">Actions</span> <kbd>⌘K</kbd>
       </button>
       <label class="search">
         <Search size={14} />
@@ -378,7 +378,7 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
 <style>
   .shell { height: 100%; display: flex; flex-direction: column; }
   .top {
-    display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 18px;
+    display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 18px;
     padding: 0 12px 0 88px; height: 51px; flex: none; border-bottom: 1px solid var(--line);
   }
   /* nudged 1px so the mark centres on the traffic lights (measured at y=25.5) */
@@ -391,16 +391,22 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
   .tabs button:hover { color: var(--ink); }
   .tabs button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
   .count { font-size: 11px; color: var(--ink-3); }
-  .right { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+  .right { display: flex; gap: 8px; justify-content: flex-end; align-items: center; min-width: 0; }
+  .right > :global(.btn) { flex: none; }
   .kbd { gap: 7px; }
   .kbd kbd { font-family: var(--mono); font-size: 10.5px; padding: 1px 5px; border-radius: 5px; border: 1px solid var(--line); color: var(--ink-3); }
   .search {
-    display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 4px 0 10px; width: 190px;
+    display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 4px 0 10px; width: 190px; flex: 0 1 190px; min-width: 90px;
     border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink-3);
   }
   .search:focus-within { border-color: var(--ink-2); }
   .search input { border: 0; outline: 0; background: transparent; flex: 1; min-width: 0; font-size: 13px; color: var(--ink); }
   .clear { width: 22px; height: 22px; }
+  /* narrow window: drop the Actions label and shortcut, let the filter shrink */
+  @media (max-width: 900px) {
+    .kbd kbd, .kbd .lbl { display: none; }
+    .top { gap: 12px; }
+  }
 
   main { flex: 1; overflow: auto; padding: 18px 20px 28px; }
   :global(.strong) { font-weight: 600; }
