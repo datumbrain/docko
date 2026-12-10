@@ -1,7 +1,11 @@
 package docker
 
 import (
+	"os"
+	"os/exec"
+	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -114,6 +118,50 @@ func TestSplitCommand(t *testing.T) {
 	for _, bad := range []string{`echo "open`, `echo 'open`, `echo \`} {
 		if _, err := SplitCommand(bad); err == nil {
 			t.Errorf("%q: want an error", bad)
+		}
+	}
+}
+
+func TestShellScriptRuns(t *testing.T) {
+	// Stand in for docker with echo, under a path that needs quoting.
+	dir := filepath.Join(t.TempDir(), "it's docker")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	bin := filepath.Join(dir, "docker")
+	if err := os.Symlink("/bin/echo", bin); err != nil {
+		t.Fatal(err)
+	}
+	script := filepath.Join(dir, "x.command")
+	if err := os.WriteFile(script, []byte(shellScript(bin, "abc")), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.Command(script).Output()
+	if err != nil || !strings.Contains(string(out), "exec -it abc sh -c command -v bash") {
+		t.Fatalf("got %q, %v", out, err)
+	}
+	if _, err := os.Stat(script); !os.IsNotExist(err) {
+		t.Error("script should delete itself")
+	}
+}
+
+func TestOpenShellRejectsFlags(t *testing.T) {
+	if err := (&Client{bin: "/nonexistent"}).OpenShell(t.Context(), "--privileged"); err == nil {
+		t.Error("flag-like id accepted")
+	}
+}
+
+func TestParseBuildCache(t *testing.T) {
+	images := `{"Type":"Images","Reclaimable":"9GB (90%)"}` + "\n"
+	cases := map[string]string{
+		images: "",
+		images + `{"Type":"Build Cache","Reclaimable":"0B"}`:          "",
+		images + `{"Type":"Build Cache","Reclaimable":"1.2GB"}`:       "1.2GB",
+		images + `{"Type":"Build Cache","Reclaimable":"1.2GB (40%)"}`: "1.2GB",
+	}
+	for in, want := range cases {
+		if got, err := parseBuildCache([]byte(in)); err != nil || got != want {
+			t.Errorf("%q: got %q, %v; want %q", in, got, err, want)
 		}
 	}
 }

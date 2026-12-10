@@ -3,7 +3,13 @@
   // second within four seconds confirms. A double-click does not count.
   import { Trash2 } from '@lucide/svelte'
 
-  let { onconfirm, disabled = false, title = 'Remove' }: { onconfirm: () => void; disabled?: boolean; title?: string } = $props()
+  let { onconfirm, disabled = false, title = 'Remove', label = '', confirm = 'Remove?' }: {
+    onconfirm: () => void
+    disabled?: boolean
+    title?: string
+    label?: string // text instead of the bin icon
+    confirm?: string
+  } = $props()
   let armed = $state(false)
   let timer: ReturnType<typeof setTimeout>
   let armedAt = 0
@@ -22,6 +28,6 @@
   }
 </script>
 
-<button class="icon-btn danger" class:armed {title} {disabled} onclick={click}>
-  {#if armed}Remove?{:else}<Trash2 size={15} />{/if}
+<button class="icon-btn danger" class:text={!!label} class:armed {title} {disabled} onclick={click}>
+  {#if armed}{confirm}{:else if label}{label}{:else}<Trash2 size={15} />{/if}
 </button>

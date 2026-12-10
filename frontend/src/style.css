@@ -92,6 +92,7 @@ input, textarea { font: inherit; color: inherit; user-select: text; -webkit-user
 .icon-btn:hover { background: var(--surface-2); color: var(--ink); }
 .icon-btn:disabled { opacity: .35; cursor: default; background: transparent; }
 .icon-btn.danger:hover { color: var(--danger); background: var(--danger-soft); }
+.icon-btn.text { width: auto; padding: 0 10px; font-size: 13px; font-weight: 500; }
 .icon-btn.armed { color: var(--danger); background: var(--danger-soft); width: auto; padding: 0 8px; font-size: 12px; font-weight: 600; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 

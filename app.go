@@ -39,9 +39,17 @@ func (a *App) Act(verb string, ids []string) error { return a.d.Act(a.ctx, verb,
 
 func (a *App) Logs(id string, lines int) (string, error) { return a.d.Logs(a.ctx, id, lines) }
 
+// OpenShell opens a terminal window inside a running container.
+func (a *App) OpenShell(id string) error { return a.d.OpenShell(a.ctx, id) }
+
 func (a *App) Images() ([]docker.Image, error) { return a.d.Images(a.ctx) }
 
 func (a *App) RemoveImage(ref string) error { return a.d.RemoveImage(a.ctx, ref) }
+
+// Reclaimable is what CleanUp would remove: dangling images and build cache.
+func (a *App) Reclaimable() (docker.Reclaimable, error) { return a.d.Reclaimable(a.ctx) }
+
+func (a *App) CleanUp() error { return a.d.CleanUp(a.ctx) }
 
 func (a *App) Volumes() ([]docker.Volume, error) { return a.d.Volumes(a.ctx) }
 

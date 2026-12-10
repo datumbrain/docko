@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { Play, Square, RotateCw, ScrollText, LoaderCircle, ArrowUpRight, Box } from '@lucide/svelte'
+  import { Play, Square, RotateCw, ScrollText, LoaderCircle, ArrowUpRight, Box, SquareTerminal } from '@lucide/svelte'
   import RemoveButton from './RemoveButton.svelte'
-  import { group, shortStatus, health, openURL, type Container, type Stat } from './api'
+  import { group, shortStatus, health, failed, usage, openURL, type Container, type Stat } from './api'
 
   let {
     list,
@@ -10,6 +10,7 @@
     loaded,
     onact,
     onlogs,
+    onshell,
   }: {
     list: Container[]
     stats: Record<string, Stat>
@@ -17,10 +18,14 @@
     loaded: boolean
     onact: (verb: string, ids: string[]) => void
     onlogs: (c: Container) => void
+    onshell: (c: Container) => void
   } = $props()
 
   let groups = $derived(group(list))
   let running = $derived(list.filter((c) => c.state === 'running').length)
+  let crashed = $derived(list.filter(failed).length)
+  let sampled = $derived(list.filter((c) => c.state === 'running' && stats[c.id]).map((c) => stats[c.id]))
+  let total = $derived(usage(sampled))
 </script>
 
 {#if !loaded}
@@ -33,7 +38,8 @@
   </div>
 {:else}
   <div class="summary faint">
-    <span class="mono">{running}</span> running, <span class="mono">{list.length - running}</span> stopped
+    <span class="mono">{running}</span> running, <span class="mono">{list.length - running}</span> not running{#if crashed}, <span class="failed"><span class="mono">{crashed}</span> failed</span>{/if}
+    {#if sampled.length}<span class="sep">·</span> <span class="mono" title="Total CPU, where 100% is one core">{total.cpu}</span> CPU <span class="sep">·</span> <span class="mono">{total.mem}</span> memory{/if}
   </div>
   {#each groups as g (g.name)}
     <section class="group">
@@ -61,8 +67,9 @@
           {@const b = busy[c.id]}
           {@const h = health(c.status)}
           {@const s = stats[c.id]}
+          {@const bad = failed(c)}
           <div class="row" class:off={!on}>
-            <span class="dot {c.state}"></span>
+            <span class="dot {c.state}" class:failed={bad}></span>
             <div class="who">
               <div class="name">{c.service && g.name ? c.service : c.name}</div>
               <div class="image mono faint" title={c.image}>{c.image}</div>
@@ -82,7 +89,7 @@
               {#if b}
                 <span class="faint"><LoaderCircle size={13} class="spin" /> {b}…</span>
               {:else}
-                <span>{shortStatus(c.status)}</span>
+                <span class:failed={bad}>{shortStatus(c.status)}</span>
                 {#if h}<span class="health {h.replace(' ', '-')}">{h}</span>{/if}
               {/if}
             </div>
@@ -90,13 +97,14 @@
               {#if on && s}<span title="CPU">{s.cpu}</span><span title="Memory">{s.mem}</span>{/if}
             </div>
             <div class="actions">
-              {#if on}
+              {#if on || c.state === 'restarting'}
                 <button class="icon-btn" title="Stop" disabled={!!b} onclick={() => onact('stop', [c.id])}><Square size={14} /></button>
               {:else}
                 <button class="icon-btn" title="Start" disabled={!!b} onclick={() => onact('start', [c.id])}><Play size={15} /></button>
               {/if}
               <button class="icon-btn" title="Restart" disabled={!!b} onclick={() => onact('restart', [c.id])}><RotateCw size={14} /></button>
               <button class="icon-btn" title="Logs" onclick={() => onlogs(c)}><ScrollText size={15} /></button>
+              <button class="icon-btn" title={on ? 'Open a shell' : 'Open a shell (not running)'} disabled={!on || !!b} onclick={() => onshell(c)}><SquareTerminal size={15} /></button>
               <RemoveButton disabled={!!b} title="Remove container" onconfirm={() => onact('remove', [c.id])} />
             </div>
           </div>
@@ -108,6 +116,9 @@
 
 <style>
   .summary { font-size: 13px; margin: 0 2px 14px; }
+  .sep { margin: 0 3px; color: var(--ink-3); }
+  span.failed:not(.dot) { color: var(--danger); font-weight: 500; }
+  .dot.failed { background: var(--danger); }
   .group { margin-bottom: 22px; }
   .group header { display: flex; align-items: baseline; gap: 10px; margin: 0 4px 8px; min-height: 30px; }
   .group h2 { font-size: 15px; }
@@ -138,7 +149,7 @@
   .health.unhealthy { color: var(--danger); }
   .health.starting { color: var(--warn); }
   .usage { display: flex; flex-direction: column; font-size: 11px; line-height: 1.35; }
-  .actions { display: flex; gap: 2px; justify-content: flex-end; min-width: 120px; }
+  .actions { display: flex; gap: 2px; justify-content: flex-end; min-width: 150px; }
   .empty { display: grid; place-items: center; gap: 6px; padding: 90px 0; color: var(--ink-2); text-align: center; }
   .empty h3 { color: var(--ink); font-size: 17px; }
   .empty p { margin: 0; }

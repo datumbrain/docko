@@ -4,10 +4,12 @@
 
 A stupidly simple Docker manager for macOS. It lists your containers (grouped by
 compose project), shows whether they run, their ports, CPU and memory, and lets you
-start, stop, restart, remove, read logs, and `docker run` an image. Images and
-volumes get a list and a remove button. That is all.
+start, stop, restart, remove, read and search logs, open a shell, and `docker run`
+an image. Crashed containers float to the top. Images and volumes get a list and a
+remove button, and one button clears build cache and untagged images. That is all.
 
-Keyboard: Cmd+K search and actions, Cmd+N run a container, Cmd+F filter, Esc
+Keyboard: Cmd+K search and actions (including copying `docker exec`, `logs` and
+`inspect` commands with the name filled in), Cmd+N run a container, Cmd+F filter, Esc
 closes panels.
 
 <p align="center"><img src="docs/images/screenshot.svg" width="840" alt="docko showing a compose stack with three containers and one standalone container"></p>

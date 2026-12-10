@@ -1,14 +1,15 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { Search, Plus, X, Play, Square, RotateCw, ScrollText, ArrowUpRight, Boxes, HardDrive, Layers, ListFilter, Box } from '@lucide/svelte'
+  import { Search, Plus, X, Play, Square, RotateCw, ScrollText, ArrowUpRight, Boxes, HardDrive, Layers, ListFilter, Box, SquareTerminal, Copy } from '@lucide/svelte'
   import Logo from './lib/Logo.svelte'
   import Containers from './lib/Containers.svelte'
   import Simple from './lib/Simple.svelte'
+  import RemoveButton from './lib/RemoveButton.svelte'
   import LogsPanel from './lib/LogsPanel.svelte'
   import RunDialog from './lib/RunDialog.svelte'
   import Palette, { type Action } from './lib/Palette.svelte'
   import { EventsOn } from '../wailsjs/runtime/runtime'
-  import { api, errText, openURL, type Container, type Image, type Volume, type Status, type Stat } from './lib/api'
+  import { api, errText, openURL, copyText, type Container, type Image, type Reclaimable, type Volume, type Status, type Stat } from './lib/api'
 
   type Tab = 'containers' | 'images' | 'volumes'
 
@@ -18,6 +19,8 @@
 
   let containers = $state<Container[]>([])
   let images = $state<Image[]>([])
+  let reclaim = $state<Reclaimable | null>(null)
+  let cleaning = $state(false)
   let volumes = $state<Volume[]>([])
   let stats = $state<Record<string, Stat>>({})
   let loaded = $state({ containers: false, images: false, volumes: false })
@@ -74,6 +77,42 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
     }
   }
 
+  async function refreshReclaim() {
+    if (!status?.ok) return
+    try {
+      reclaim = await api.Reclaimable()
+    } catch {
+      reclaim = null // a nicety, like stats
+    }
+  }
+
+  async function cleanUp() {
+    cleaning = true
+    try {
+      await api.CleanUp()
+      say('Cleaned up')
+    } catch (e) {
+      say(errText(e), true)
+    } finally {
+      await refreshReclaim()
+      cleaning = false
+      refreshImages()
+    }
+  }
+
+  async function openShell(c: Container) {
+    try {
+      await api.OpenShell(c.id)
+    } catch (e) {
+      say(errText(e), true)
+    }
+  }
+
+  async function copyCmd(cmd: string) {
+    if (await copyText(cmd)) say(`Copied ${cmd}`)
+    else say('Could not copy to the clipboard', true)
+  }
+
   async function refreshVolumes() {
     if (!status?.ok) return
     try {
@@ -101,6 +140,7 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
     const offChanged = EventsOn('docko:changed', (kinds: string[]) => {
       if (kinds.includes('container')) refreshContainers().then(refreshStats)
       if (kinds.includes('image') && loaded.images) refreshImages()
+      if (kinds.includes('image') && tab === 'images' && !cleaning) refreshReclaim()
       if (kinds.includes('volume') && loaded.volumes) refreshVolumes()
     })
     // "Up 3 minutes" is relative text from docker; refresh it now and then.
@@ -119,7 +159,10 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
 
   $effect(() => {
     if (!status?.ok) return
-    if (tab === 'images') refreshImages()
+    if (tab === 'images') {
+      refreshImages()
+      refreshReclaim()
+    }
     if (tab === 'volumes') refreshVolumes()
     if (tab === 'containers') refreshContainers()
   })
@@ -229,9 +272,16 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
         { id: `restart:${c.id}`, label: `Restart ${n}`, hint, icon: RotateCw, run: () => act('restart', [c.id]) },
         { id: `logs:${c.id}`, label: `Logs of ${n}`, hint, icon: ScrollText, run: () => { tab = 'containers'; logsFor = c } },
       )
+      if (on) out.push({ id: `shell:${c.id}`, label: `Open a shell in ${n}`, hint, icon: SquareTerminal, run: () => openShell(c) })
       if (on) for (const p of c.ports ?? []) {
         if (p.proto === 'tcp') out.push({ id: `open:${c.id}:${p.host}`, label: `Open ${n} on localhost:${p.host}`, hint, icon: ArrowUpRight, run: () => openURL(`http://localhost:${p.host}`) })
       }
+    }
+    // The cheatsheet: the command with the real name filled in, ready to paste.
+    for (const c of containers) {
+      const cmds = [`docker logs -f ${c.name}`, `docker inspect ${c.name}`]
+      if (c.state === 'running') cmds.unshift(`docker exec -it ${c.name} sh`)
+      for (const cmd of cmds) out.push({ id: `copy:${cmd}`, label: `Copy ${cmd}`, icon: Copy, run: () => copyCmd(cmd) })
     }
     for (const i of images) {
       if (i.repo === '<none>') continue
@@ -250,7 +300,8 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
     }
     if ((e.metaKey || e.ctrlKey) && e.key === 'f') {
       e.preventDefault()
-      document.getElementById('search')?.focus()
+      // with the logs open, find in the logs
+      document.getElementById(logsFor ? 'logsearch' : 'search')?.focus()
     }
     if ((e.metaKey || e.ctrlKey) && e.key === 'n') {
       e.preventDefault()
@@ -306,8 +357,22 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
         </div>
       </div>
     {:else if tab === 'containers'}
-      <Containers list={shownContainers} {stats} {busy} loaded={loaded.containers} onact={act} onlogs={(c) => (logsFor = c)} />
+      <Containers list={shownContainers} {stats} {busy} loaded={loaded.containers} onact={act} onlogs={(c) => (logsFor = c)} onshell={openShell} />
     {:else if tab === 'images'}
+      {#if cleaning || (reclaim && (reclaim.buildCache || reclaim.images))}
+        <div class="reclaim faint">
+          <span>
+            {#if reclaim?.buildCache}<span class="mono">{reclaim.buildCache}</span> build cache{/if}{#if reclaim?.buildCache && reclaim.images},{' '}{/if}{#if reclaim?.images}<span class="mono">{reclaim.images}</span> untagged {reclaim.images === 1 ? 'image' : 'images'}{/if}
+          </span>
+          <RemoveButton
+            label={cleaning ? 'Cleaning up…' : 'Clean up'}
+            confirm="Remove these?"
+            title="Remove build cache and untagged images. Volumes are not touched."
+            disabled={cleaning}
+            onconfirm={cleanUp}
+          />
+        </div>
+      {/if}
       <Simple
         rows={shownImages}
         key={(i) => i.id}
@@ -409,6 +474,7 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
   }
 
   main { flex: 1; overflow: auto; padding: 18px 20px 28px; }
+  .reclaim { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: -6px 2px 8px; min-height: 28px; }
   :global(.strong) { font-weight: 600; }
   :global(.small) { font-size: 12.5px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   :global(.icon-btn.inline) { width: 24px; height: 24px; }
