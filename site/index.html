@@ -24,7 +24,7 @@
 <main class="wrap">
   <section class="intro">
     <h1>Docker, without the clutter.</h1>
-    <p class="lede">docko is a small Mac app that shows what is running in Docker and lets you start, stop, restart, read logs and run an image. That is all it does.</p>
+    <p class="lede">docko is a small Mac app that shows what is running in Docker and lets you start, stop, restart, read and search logs, open a shell and run an image. That is all it does.</p>
     <div class="get">
       <a class="btn primary" href="__ARM_URL__">Download for Apple Silicon</a>
       <a class="btn" href="__INTEL_URL__">Intel</a>
@@ -42,17 +42,18 @@
       <ul>
         <li>Containers grouped by compose project, with a dot and a word for their state</li>
         <li>Published ports you click to open in the browser</li>
-        <li>Health, CPU and memory</li>
-        <li>Images and volumes, with a remove button</li>
+        <li>Health, CPU and memory, with crashed containers floated to the top in red</li>
+        <li>Images and volumes, with a remove button, and one button to clear build cache and untagged images</li>
       </ul>
     </div>
     <div>
       <h2>What it does</h2>
       <ul>
         <li>Start, stop and restart a container or a whole stack</li>
-        <li>Logs in a side panel that follows along</li>
+        <li>Logs in a side panel that follows along, with a find box</li>
+        <li>Open a shell in a running container, in your own terminal</li>
         <li><span class="mono">docker run</span> from a short form</li>
-        <li>Everything from the keyboard with <kbd>⌘K</kbd></li>
+        <li>Everything from the keyboard with <kbd>⌘K</kbd>, including copying <span class="mono">docker exec</span>, <span class="mono">logs</span> and <span class="mono">inspect</span> with the name filled in</li>
       </ul>
     </div>
     <div>

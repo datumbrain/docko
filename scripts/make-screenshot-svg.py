@@ -150,11 +150,11 @@ hline(0, W, HEAD)
 ROW = 58
 
 
-def row(y, name, image, state, status, port=None, health=None, cpu=None, mem=None, first=False):
+def row(y, name, image, state, status, port=None, health=None, cpu=None, mem=None, first=False, bad=False):
     on = state == "running"
     if not first:
         hline(21, W - 21, y)
-    circle(40, y + ROW / 2, 4, fill="ok" if on else "ink-3", halo="ok" if on else None)
+    circle(40, y + ROW / 2, 4, fill="danger" if bad else "ok" if on else "ink-3", halo="ok" if on else None)
     text(59, y + 25, name, size=13.5, weight=600, fill="ink" if on else "ink-2")
     text(59, y + 42, image, size=11.5, fill="ink-2", family="mono")
     if port:
@@ -163,18 +163,27 @@ def row(y, name, image, state, status, port=None, health=None, cpu=None, mem=Non
         text(372, y + 33.5, str(port), size=11.5, fill="ink" if on else "ink-3", family="mono")
         if on:
             icon("arrow-up-right", 360 + w - 13, y + 29.5, size=11, color="ink")
-    text(500, y + 34, status, size=13)
+    text(500, y + 34, status, size=13, fill="danger" if bad else "ink", weight=500 if bad else 400)
     if health:
         text(500 + len(status) * 6.9 + 8, y + 34, health, size=11.5, weight=600, fill="ok")
     if cpu:
-        text(640, y + 26, cpu, size=11, fill="ink-2", family="mono")
-        text(640, y + 41, mem, size=11, fill="ink-2", family="mono")
-    icons = ["square" if on else "play", "rotate-cw", "scroll-text", "trash"]
+        text(630, y + 26, cpu, size=11, fill="ink-2", family="mono")
+        text(630, y + 41, mem, size=11, fill="ink-2", family="mono")
+    icons = ["square" if on else "play", "rotate-cw", "scroll-text", "square-terminal", "trash"]
     for i, name_ in enumerate(icons):
-        icon(name_, 712 + i * 30, y + ROW / 2, size=14 if name_ == "square" else 15)
+        dim = name_ == "square-terminal" and not on
+        icon(name_, 692 + i * 28, y + ROW / 2, size=14 if name_ == "square" else 15,
+             color="ink-3" if dim else "ink-2")
 
 
-text(22, 82, "3 running, 1 stopped", size=13, fill="ink-2")
+out.append(
+    "<text x=\"22\" y=\"82\" font-family=\"'Work Sans',system-ui,sans-serif\" font-size=\"13\" style=\"fill:var(--ink-2)\">"
+    "3 running, 1 not running, "
+    "<tspan style=\"fill:var(--danger)\" font-weight=\"500\">1 failed</tspan>"
+    "<tspan dx=\"6\" style=\"fill:var(--ink-3)\">·</tspan>"
+    "<tspan dx=\"6\" font-family=\"'Space Mono',ui-monospace,Menlo,monospace\" font-size=\"12\">2.3%</tspan> CPU"
+    "<tspan dx=\"6\" style=\"fill:var(--ink-3)\">·</tspan>"
+    "<tspan dx=\"6\" font-family=\"'Space Mono',ui-monospace,Menlo,monospace\" font-size=\"12\">157 MiB</tspan> memory</text>")
 
 # a compose stack
 text(24, 117, "shop", size=15, weight=700, family="head")
@@ -185,9 +194,9 @@ icon("square", 757, 112.5, size=12)
 text(768, 117, "Stop all", size=13, weight=500, fill="ink-2")
 rect(20.5, 130.5, W - 41, ROW * 3, r=12, fill="surface", stroke="line")
 y = 131
-row(y, "web", "nginx:alpine", "running", "Up 2 hours", port=8080, cpu="0.02%", mem="12.4MiB", first=True)
-row(y + ROW, "api", "shop-api:latest", "running", "Up 2 hours", port=3000, health="healthy", cpu="1.84%", mem="96.2MiB")
-row(y + ROW * 2, "worker", "shop-worker:latest", "exited", "Exited 5 minutes ago")
+row(y, "worker", "shop-worker:latest", "exited", "Exited (1) 5 minutes ago", first=True, bad=True)
+row(y + ROW, "web", "nginx:alpine", "running", "Up 2 hours", port=8080, cpu="0.02%", mem="12.4MiB")
+row(y + ROW * 2, "api", "shop-api:latest", "running", "Up 2 hours", port=3000, health="healthy", cpu="1.84%", mem="96.2MiB")
 
 # a standalone container
 text(24, 343, "Standalone", size=15, weight=700, family="head")
