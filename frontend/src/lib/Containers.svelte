@@ -150,6 +150,14 @@
   .health.starting { color: var(--warn); }
   .usage { display: flex; flex-direction: column; font-size: 11px; line-height: 1.35; }
   .actions { display: flex; gap: 2px; justify-content: flex-end; min-width: 150px; }
+  /* Near the minimum window width: tighter columns and the health word under the
+     status, so the actions fit, even with the wider "Remove?" showing. */
+  .card { container-type: inline-size; }
+  @container (max-width: 820px) {
+    .row { gap: 10px; grid-template-columns: 8px minmax(100px, 1.4fr) minmax(64px, .6fr) minmax(130px, 1fr) 72px auto; }
+    .state { flex-direction: column; align-items: flex-start; gap: 0; }
+    .state > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  }
   .empty { display: grid; place-items: center; gap: 6px; padding: 90px 0; color: var(--ink-2); text-align: center; }
   .empty h3 { color: var(--ink); font-size: 17px; }
   .empty p { margin: 0; }

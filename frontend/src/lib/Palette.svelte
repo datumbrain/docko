@@ -113,10 +113,10 @@
     background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
     box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .5); overflow: hidden; outline: none;
   }
-  .input { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px; border-bottom: 1px solid var(--line); color: var(--ink-3); }
+  .input { display: flex; align-items: center; gap: 10px; flex: none; height: 52px; padding: 0 16px; border-bottom: 1px solid var(--line); color: var(--ink-3); }
   .input input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 15px; color: var(--ink); }
   kbd { font-family: var(--mono); font-size: 10.5px; padding: 2px 6px; border-radius: 5px; border: 1px solid var(--line); color: var(--ink-2); }
-  .list { position: relative; overflow: auto; overscroll-behavior: contain; padding: 6px; display: flex; flex-direction: column; gap: 1px; }
+  .list { position: relative; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 6px; display: flex; flex-direction: column; gap: 1px; }
   .item {
     display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px;
     background: transparent; text-align: left; cursor: pointer; font-size: 13.5px;
