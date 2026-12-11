@@ -52,7 +52,7 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
       containers = (await api.Containers()) ?? []
       loaded.containers = true
       // Keep the logs panel pointed at the fresh copy of its container.
-      if (logsFor) logsFor = containers.find((c) => c.id === logsFor!.id) ?? logsFor
+      if (logsFor) logsFor = containers.find((c) => c.id === logsFor!.id) ?? { ...logsFor, state: 'removed' } as Container
     } catch (e) {
       say(errText(e), true)
     }

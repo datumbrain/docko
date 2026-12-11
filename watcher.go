@@ -16,6 +16,7 @@ import (
 const (
 	evStatus  = "docko:status"  // docker.Status
 	evChanged = "docko:changed" // []string of kinds: container, image, volume
+	evLogs    = "docko:logs"    // LogBatch
 )
 
 // watch keeps one `docker events` stream open for the life of the app and

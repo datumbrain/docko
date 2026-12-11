@@ -1,40 +1,89 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import { X, Copy, Check, Search } from '@lucide/svelte'
-  import { api, errText, type Container } from './api'
+  import { EventsOn } from '../../wailsjs/runtime/runtime'
+  import { api, type Container } from './api'
 
   let { c, onclose }: { c: Container; onclose: () => void } = $props()
 
-  let text = $state('')
+  // c is replaced with a fresh copy on every refresh; only these matter here.
+  let id = $derived(c.id)
+  let running = $derived(c.state === 'running')
+
+  const CAP = 5000 // lines kept, as in internal/docker
+  type Chunk = { n: number; lines: string[] }
+
+  // Lines stay in the batches they arrived in, so a new batch adds one element
+  // rather than re-rendering everything.
+  let chunks = $state.raw<Chunk[]>([])
   let err = $state('')
+  let ended = $state(false)
   let follow = $state(true)
   let copied = $state(false)
   let find = $state('')
   let term = $derived(find.trim().toLowerCase())
-  let lines = $derived(text.replace(/\n$/, '').split('\n'))
-  let hits = $derived(term ? lines.filter((l) => l.toLowerCase().includes(term)) : lines)
-  let shown = $derived(hits.join('\n'))
+  const match = (lines: string[], t: string) => (t ? lines.filter((l) => l.toLowerCase().includes(t)) : lines)
+  const count = (list: Chunk[]) => list.reduce((n, k) => n + k.lines.length, 0)
+  let total = $derived(count(chunks))
+  let shown = $derived(chunks.map((k) => ({ n: k.n, lines: match(k.lines, term) })).filter((k) => k.lines.length))
+  let hits = $derived(count(shown))
   let pre: HTMLPreElement | undefined = $state()
 
-  async function load() {
-    try {
-      text = await api.Logs(c.id, 500)
-      err = ''
-    } catch (e) {
-      err = errText(e)
-    }
+  // Stream numbers only go up, across reloads too; see logStream in Go.
+  let stream = 0
+  let seq = 0
+  // A new stream starts with the last 500 lines again, so its first batch
+  // replaces what is shown.
+  let fresh = true
+
+  function start(of: string) {
+    stream = Math.max(Date.now(), stream + 1)
+    fresh = true
+    ended = false
+    err = ''
+    api.FollowLogs(stream, of)
   }
 
-  // Reload when the container changes, then every two seconds while following.
+  function trim(list: Chunk[]): Chunk[] {
+    let over = count(list) - CAP
+    let i = 0
+    while (over >= list[i]?.lines.length) over -= list[i++].lines.length
+    const out = list.slice(i)
+    if (over > 0) out[0] = { n: seq++, lines: out[0].lines.slice(over) }
+    return out
+  }
+
+  onMount(() =>
+    EventsOn('docko:logs', (b: { stream: number; lines: string[]; end: boolean; error: string }) => {
+      if (b.stream !== stream) return
+      if (b.lines.length) {
+        chunks = trim([...(fresh ? [] : chunks), { n: seq++, lines: b.lines }])
+        fresh = false
+      }
+      if (b.end) {
+        ended = true
+        err = b.error
+      }
+    }),
+  )
+
   $effect(() => {
-    c.id
-    text = ''
+    id
+    chunks = []
     find = ''
-    load()
+    follow = true
   })
   $effect(() => {
     if (!follow) return
-    const t = setInterval(load, 2000)
-    return () => clearInterval(t)
+    start(id)
+    return () => api.StopLogs(stream)
+  })
+  // The stream ends when the container stops. Pick it up again once it runs;
+  // the delay also covers a restart too quick for us to have seen it stop.
+  $effect(() => {
+    if (!ended || !follow || !running) return
+    const t = setTimeout(() => start(id), 1000)
+    return () => clearTimeout(t)
   })
   $effect(() => {
     shown
@@ -42,7 +91,7 @@
   })
 
   async function copy() {
-    await navigator.clipboard.writeText(shown)
+    await navigator.clipboard.writeText(shown.flatMap((k) => k.lines).join('\n'))
     copied = true
     setTimeout(() => (copied = false), 1200)
   }
@@ -60,7 +109,7 @@
   <header>
     <div class="title">
       <h3>{c.name}</h3>
-      <span class="mono faint">{term ? `${hits.length} of ${lines.length} lines` : 'last 500 lines'}</span>
+      <span class="mono faint">{term ? `${hits} of ${total} lines` : `${total} lines`}</span>
     </div>
     <label class="find">
       <Search size={13} />
@@ -75,7 +124,7 @@
   {#if err}
     <div class="err">{err}</div>
   {/if}
-  <pre bind:this={pre} class="mono">{shown || (err ? '' : term ? 'No matching lines.' : 'No output yet.')}</pre>
+  <pre bind:this={pre} class="mono">{#each shown as k (k.n)}<div>{k.lines.join('\n') + '\n'}</div>{:else}{err ? '' : term ? 'No matching lines.' : 'No output yet.'}{/each}</pre>
 </aside>
 
 <style>

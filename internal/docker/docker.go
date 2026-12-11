@@ -292,30 +292,6 @@ func (c *Client) Act(ctx context.Context, verb string, ids []string) error {
 	return err
 }
 
-// Logs returns the last n lines of stdout and stderr, interleaved as docker
-// prints them.
-func (c *Client) Logs(ctx context.Context, id string, n int) (string, error) {
-	id, err := arg("container", id)
-	if err != nil {
-		return "", err
-	}
-	if n <= 0 {
-		n = 300
-	}
-	if c.bin == "" {
-		return "", errors.New("docker CLI not found")
-	}
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, c.bin, "logs", "--tail", strconv.Itoa(n), id)
-	cmd.Env = c.env
-	out, err := cmd.CombinedOutput()
-	if err != nil && len(out) == 0 {
-		return "", err
-	}
-	return string(out), nil
-}
-
 // Image is one row of `docker images`.
 type Image struct {
 	ID      string `json:"id"`
