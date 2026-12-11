@@ -16,7 +16,9 @@ closes panels.
 
 ## Install
 
-Download the DMG for your Mac (Apple Silicon or Intel) from the
+    brew install --cask datumbrain/tap/docko
+
+Or download the DMG for your Mac (Apple Silicon or Intel) from the
 [latest release](https://github.com/datumbrain/docko/releases/latest) or the
 [website](https://datumbrain.github.io/docko/), open it and drag docko to
 Applications. Builds are signed and notarized.
