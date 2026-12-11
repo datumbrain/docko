@@ -10,3 +10,5 @@ frontend/package.json.md5
 /out/
 CLAUDE.md
 .claude/
+docs/social/
+docs/DESIGN.md
