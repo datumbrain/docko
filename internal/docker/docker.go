@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -390,8 +391,9 @@ func (c *Client) RemoveVolume(ctx context.Context, name string) error {
 type RunSpec struct {
 	Image   string   `json:"image"`
 	Name    string   `json:"name"`
-	Ports   []string `json:"ports"` // "8080:80"
-	Env     []string `json:"env"`   // "KEY=value"
+	Ports   []string `json:"ports"`   // "8080:80"
+	Env     []string `json:"env"`     // "KEY=value"
+	Volumes []string `json:"volumes"` // "name:/path" or "/host/path:/path", optionally ":ro"
 	Command string   `json:"command"`
 }
 
@@ -426,6 +428,15 @@ func RunArgs(s RunSpec) ([]string, error) {
 		}
 		args = append(args, "-e", e)
 	}
+	for _, v := range s.Volumes {
+		if v = strings.TrimSpace(v); v == "" {
+			continue
+		}
+		if err := checkVolume(v); err != nil {
+			return nil, err
+		}
+		args = append(args, "-v", v)
+	}
 	cmd, err := SplitCommand(s.Command)
 	if err != nil {
 		return nil, err
@@ -433,6 +444,31 @@ func RunArgs(s RunSpec) ([]string, error) {
 	args = append(args, image)
 	args = append(args, cmd...)
 	return args, nil
+}
+
+var volumeName = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]+$`)
+
+// checkVolume accepts "name:/path" and "/host/path:/path", each with an
+// optional ":ro" or ":rw".
+func checkVolume(v string) error {
+	parts := strings.Split(v, ":")
+	if len(parts) == 1 || len(parts) > 3 {
+		return fmt.Errorf("volume %q must look like name:/path or /host/path:/path", v)
+	}
+	src, dst := parts[0], parts[1]
+	if !strings.HasPrefix(src, "/") && !volumeName.MatchString(src) {
+		if strings.ContainsAny(src, "/~") {
+			return fmt.Errorf("volume %q needs a full host path, starting with /", v)
+		}
+		return fmt.Errorf("volume %q needs a volume name or a full host path before the colon", v)
+	}
+	if !strings.HasPrefix(dst, "/") || filepath.Clean(dst) == "/" {
+		return fmt.Errorf("volume %q needs a full container path after the colon, like /data", v)
+	}
+	if len(parts) == 3 && parts[2] != "ro" && parts[2] != "rw" {
+		return fmt.Errorf("volume %q can only end in :ro or :rw", v)
+	}
+	return nil
 }
 
 // SplitCommand splits a command line the way a shell would for plain words:

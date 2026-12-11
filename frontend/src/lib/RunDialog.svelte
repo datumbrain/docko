@@ -9,6 +9,7 @@
   let name = $state('')
   let ports = $state('')
   let env = $state('')
+  let volumes = $state('')
   let command = $state('')
   let busy = $state(false)
   let imageEl: HTMLInputElement | undefined = $state()
@@ -26,7 +27,7 @@
     busy = true
     err = ''
     try {
-      const id = await api.Run({ image, name, ports: split(ports, /[,\s]+/), env: split(env, /\n/), command })
+      const id = await api.Run({ image, name, ports: split(ports, /[,\s]+/), env: split(env, /\n/), volumes: split(volumes, /\n/), command })
       ondone(name.trim() || `${image.trim()} (${id.slice(0, 12)})`)
     } catch (e) {
       err = errText(e)
@@ -69,6 +70,10 @@
     <textarea class="mono" rows="3" bind:value={env} placeholder="TZ=UTC" spellcheck="false"></textarea>
   </label>
   <label>
+    <span>Volumes <em>one name:/path or /host/path:/path per line</em></span>
+    <textarea class="mono" rows="2" bind:value={volumes} placeholder="pgdata:/var/lib/postgresql/data" spellcheck="false"></textarea>
+  </label>
+  <label>
     <span>Command <em>optional</em></span>
     <input class="mono" bind:value={command} placeholder={`sh -c "echo hi"`} spellcheck="false" autocomplete="off" />
   </label>
@@ -90,6 +95,7 @@
   .dialog {
     position: fixed; z-index: 31; top: 12vh; left: 50%; transform: translateX(-50%);
     width: min(520px, 92vw); padding: 20px 22px 18px;
+    max-height: calc(88vh - 16px); overflow-y: auto;
     background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
     box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .45);
     display: flex; flex-direction: column; gap: 14px;

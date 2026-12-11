@@ -43,12 +43,13 @@ func TestRunArgs(t *testing.T) {
 		Name:    "web",
 		Ports:   []string{"8080:80", " "},
 		Env:     []string{"A=1", ""},
+		Volumes: []string{"data:/var/lib/data", " /Users/me/my site:/srv:ro ", ""},
 		Command: "nginx -g 'daemon off;'",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"run", "-d", "--name", "web", "-p", "8080:80", "-e", "A=1", "nginx:alpine", "nginx", "-g", "daemon off;"}
+	want := []string{"run", "-d", "--name", "web", "-p", "8080:80", "-e", "A=1", "-v", "data:/var/lib/data", "-v", "/Users/me/my site:/srv:ro", "nginx:alpine", "nginx", "-g", "daemon off;"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %q", got)
 	}
@@ -66,6 +67,35 @@ func TestRunArgsRejectsFlags(t *testing.T) {
 	for _, s := range bad {
 		if _, err := RunArgs(s); err == nil {
 			t.Errorf("want error for %+v", s)
+		}
+	}
+}
+
+func TestCheckVolume(t *testing.T) {
+	for _, v := range []string{"data:/data", "my_vol.1-a:/data:rw", "/host:/data", "/host path:/data:ro"} {
+		if err := checkVolume(v); err != nil {
+			t.Errorf("%q: %v", v, err)
+		}
+	}
+	bad := map[string]string{
+		"data":            "must look like",
+		"/data":           "must look like",
+		"a:/b:ro:x":       "must look like",
+		"--privileged:/x": "volume name",
+		"-v:/x":           "volume name",
+		":/data":          "volume name",
+		"./src:/data":     "full host path",
+		"~/src:/data":     "full host path",
+		"data:rel":        "container path",
+		"data:":           "container path",
+		"data:/":          "container path",
+		"data:/data:":     ":ro",
+		"data:/data:rx":   ":ro",
+	}
+	for v, want := range bad {
+		_, err := RunArgs(RunSpec{Image: "nginx", Volumes: []string{v}})
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: got %v, want an error mentioning %q", v, err, want)
 		}
 	}
 }
