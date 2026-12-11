@@ -22,6 +22,7 @@
   let reclaim = $state<Reclaimable | null>(null)
   let cleaning = $state(false)
   let volumes = $state<Volume[]>([])
+  let sizes = $state<Record<string, string>>({})
   let stats = $state<Record<string, Stat>>({})
   let loaded = $state({ containers: false, images: false, volumes: false })
   let busy = $state<Record<string, string>>({})
@@ -123,6 +124,21 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
     }
   }
 
+  // Sizes can take docker a while, so they fill in after the list, and one
+  // request at a time.
+  let sizing = false
+  async function refreshSizes() {
+    if (!status?.ok || sizing) return
+    sizing = true
+    try {
+      sizes = (await api.VolumeSizes()) ?? {}
+    } catch {
+      // a nicety, like stats
+    } finally {
+      sizing = false
+    }
+  }
+
   // The Go side keeps one `docker events` stream open and tells us when the
   // engine comes or goes and what kind of thing changed; nothing here polls
   // for that. Only live CPU/memory needs sampling, and only while visible.
@@ -141,7 +157,9 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
       if (kinds.includes('container')) refreshContainers().then(refreshStats)
       if (kinds.includes('image') && loaded.images) refreshImages()
       if (kinds.includes('image') && tab === 'images' && !cleaning) refreshReclaim()
-      if (kinds.includes('volume') && loaded.volumes) refreshVolumes()
+      // which containers use a volume changes with the containers
+      if (loaded.volumes && (kinds.includes('volume') || (kinds.includes('container') && tab === 'volumes'))) refreshVolumes()
+      if (kinds.includes('volume') && tab === 'volumes') refreshSizes()
     })
     // "Up 3 minutes" is relative text from docker; refresh it now and then.
     const clock = setInterval(() => visible() && refreshContainers(), 30000)
@@ -163,7 +181,10 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
       refreshImages()
       refreshReclaim()
     }
-    if (tab === 'volumes') refreshVolumes()
+    if (tab === 'volumes') {
+      refreshVolumes()
+      refreshSizes()
+    }
     if (tab === 'containers') refreshContainers()
   })
 
@@ -228,7 +249,7 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
   const has = (...s: string[]) => !q || s.some((x) => x?.toLowerCase().includes(q))
   let shownContainers = $derived(containers.filter((c) => has(c.name, c.image, c.project, c.service)))
   let shownImages = $derived(images.filter((i) => has(i.repo, i.tag, i.id)))
-  let shownVolumes = $derived(volumes.filter((v) => has(v.name)))
+  let shownVolumes = $derived(volumes.filter((v) => has(v.name, ...(v.usedBy ?? []).map((u) => u.name))))
 
   const counts = $derived({ containers: containers.length, images: images.length, volumes: volumes.length })
   const tabs: { id: Tab; label: string }[] = [
@@ -396,10 +417,16 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
         {/snippet}
       </Simple>
     {:else}
-      <Simple rows={shownVolumes} key={(v) => v.name} loaded={loaded.volumes} empty="No volumes" cols="1fr 100px" {busy} onremove={removeVolume}>
+      <Simple rows={shownVolumes} key={(v) => v.name} loaded={loaded.volumes} empty="No volumes" cols="minmax(150px, 1fr) minmax(150px, 1.2fr) 70px 80px" {busy} onremove={removeVolume}>
         {#snippet cells(v: Volume)}
-          <div class="mono">{v.name}</div>
+          <div class="mono" title={v.name}>
+            {#if /^[0-9a-f]{64}$/.test(v.name)}{v.name.slice(0, 12)} <span class="faint">unnamed</span>{:else}{v.name}{/if}
+          </div>
+          <div class="used" title={(v.usedBy ?? []).map((u) => u.name + (u.running ? '' : ' (not running)')).join('\n')}>
+            {#each v.usedBy ?? [] as u, i}{i ? ', ' : ''}{u.name}{#if !u.running}<span class="faint">{' (not running)'}</span>{/if}{:else}<span class="faint">Unused</span>{/each}
+          </div>
           <div class="faint small">{v.driver}</div>
+          <div class="mono">{sizes[v.name] ?? ''}</div>
         {/snippet}
       </Simple>
     {/if}
@@ -478,6 +505,8 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
   :global(.strong) { font-weight: 600; }
   :global(.small) { font-size: 12.5px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   :global(.icon-btn.inline) { width: 24px; height: 24px; }
+
+  .used { font-size: 13px; }
 
   .down { display: flex; gap: 14px; max-width: 480px; margin: 100px auto; align-items: baseline; }
   .down h2 { font-size: 20px; margin-bottom: 4px; }

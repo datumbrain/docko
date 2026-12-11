@@ -101,6 +101,9 @@ func (a *App) CleanUp() error { return a.d.CleanUp(a.ctx) }
 
 func (a *App) Volumes() ([]docker.Volume, error) { return a.d.Volumes(a.ctx) }
 
+// VolumeSizes can be slow; see docker.VolumeSizes.
+func (a *App) VolumeSizes() (map[string]string, error) { return a.d.VolumeSizes(a.ctx) }
+
 func (a *App) RemoveVolume(name string) error { return a.d.RemoveVolume(a.ctx, name) }
 
 func (a *App) Run(spec docker.RunSpec) (string, error) { return a.d.Run(a.ctx, spec) }

@@ -329,40 +329,6 @@ func (c *Client) RemoveImage(ctx context.Context, ref string) error {
 	return err
 }
 
-// Volume is one row of `docker volume ls`.
-type Volume struct {
-	Name   string `json:"name"`
-	Driver string `json:"driver"`
-}
-
-// Volumes lists volumes.
-func (c *Client) Volumes(ctx context.Context) ([]Volume, error) {
-	out, err := c.run(ctx, 10*time.Second, "volume", "ls", "--format", "{{json .}}")
-	if err != nil {
-		return nil, err
-	}
-	type row struct{ Name, Driver string }
-	rows, err := jsonLines[row](out)
-	if err != nil {
-		return nil, err
-	}
-	list := make([]Volume, 0, len(rows))
-	for _, r := range rows {
-		list = append(list, Volume{Name: r.Name, Driver: r.Driver})
-	}
-	return list, nil
-}
-
-// RemoveVolume deletes a volume. Docker refuses if a container uses it.
-func (c *Client) RemoveVolume(ctx context.Context, name string) error {
-	name, err := arg("volume", name)
-	if err != nil {
-		return err
-	}
-	_, err = c.run(ctx, time.Minute, "volume", "rm", name)
-	return err
-}
-
 // RunSpec is the small form behind the Run button.
 type RunSpec struct {
 	Image   string   `json:"image"`
