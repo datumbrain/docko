@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Play, Square, RotateCw, ScrollText, LoaderCircle, ArrowUpRight, Box, SquareTerminal } from '@lucide/svelte'
   import RemoveButton from './RemoveButton.svelte'
-  import { group, shortStatus, health, failed, usage, openURL, type Container, type Stat } from './api'
+  import { group, shortStatus, health, failed, openURL, type Container, type Stat } from './api'
 
   let {
     list,
@@ -24,8 +24,6 @@
   let groups = $derived(group(list))
   let running = $derived(list.filter((c) => c.state === 'running').length)
   let crashed = $derived(list.filter(failed).length)
-  let sampled = $derived(list.filter((c) => c.state === 'running' && stats[c.id]).map((c) => stats[c.id]))
-  let total = $derived(usage(sampled))
 </script>
 
 {#if !loaded}
@@ -39,7 +37,6 @@
 {:else}
   <div class="summary faint">
     <span class="mono">{running}</span> running, <span class="mono">{list.length - running}</span> not running{#if crashed}, <span class="failed"><span class="mono">{crashed}</span> failed</span>{/if}
-    {#if sampled.length}<span class="sep">·</span> <span class="mono" title="Total CPU, where 100% is one core">{total.cpu}</span> CPU <span class="sep">·</span> <span class="mono">{total.mem}</span> memory{/if}
   </div>
   {#each groups as g (g.name)}
     <section class="group">
@@ -116,7 +113,6 @@
 
 <style>
   .summary { font-size: 13px; margin: 0 2px 14px; }
-  .sep { margin: 0 3px; color: var(--ink-3); }
   span.failed:not(.dot) { color: var(--danger); font-weight: 500; }
   .dot.failed { background: var(--danger); }
   .group { margin-bottom: 22px; }

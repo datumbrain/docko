@@ -57,6 +57,8 @@ func (a *App) CheckUpdate() *update.Release { return update.Check(a.ctx, version
 
 func (a *App) Status() docker.Status { return a.d.Status(a.ctx) }
 
+func (a *App) DiskUsage() (docker.Disk, error) { return a.d.DiskUsage(a.ctx) }
+
 func (a *App) Containers() ([]docker.Container, error) { return a.d.Containers(a.ctx) }
 
 func (a *App) Stats() (map[string]docker.Stat, error) { return a.d.Stats(a.ctx) }

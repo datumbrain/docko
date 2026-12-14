@@ -126,6 +126,8 @@ type Status struct {
 	Version string `json:"version"`
 	Context string `json:"context"`
 	Error   string `json:"error"`
+	CPUs    int    `json:"cpus"`   // what the engine has, not the Mac
+	Memory  int64  `json:"memory"` // bytes
 }
 
 // Status asks the daemon for its version; a stopped daemon is not an error,
@@ -143,7 +145,11 @@ func (c *Client) Status(ctx context.Context) Status {
 		}
 		return Status{Context: ctxName, Error: msg}
 	}
-	return Status{OK: true, Version: strings.TrimSpace(string(out)), Context: ctxName}
+	s := Status{OK: true, Version: strings.TrimSpace(string(out)), Context: ctxName}
+	if b, err := c.run(ctx, 5*time.Second, "info", "--format", "{{.NCPU}} {{.MemTotal}}"); err == nil {
+		fmt.Sscan(string(b), &s.CPUs, &s.Memory)
+	}
+	return s
 }
 
 // Container is one row of `docker ps -a`.

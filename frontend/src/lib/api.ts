@@ -6,6 +6,7 @@ export type Container = docker.Container
 export type Image = docker.Image
 export type Volume = docker.Volume
 export type Status = docker.Status
+export type Disk = docker.Disk
 export type Stat = { cpu: string; mem: string }
 export type Reclaimable = docker.Reclaimable
 export type RunSpec = docker.RunSpec

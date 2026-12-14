@@ -9,7 +9,7 @@
   import RunDialog from './lib/RunDialog.svelte'
   import Palette, { type Action } from './lib/Palette.svelte'
   import { EventsOn } from '../wailsjs/runtime/runtime'
-  import { api, errText, openURL, copyText, type Container, type Image, type Reclaimable, type Volume, type Status, type Stat } from './lib/api'
+  import { api, errText, openURL, copyText, type Container, type Image, type Reclaimable, type Volume, type Status, type Stat, type Disk, usage } from './lib/api'
 
   type Tab = 'containers' | 'images' | 'volumes'
 
@@ -26,6 +26,8 @@
   let stats = $state<Record<string, Stat>>({})
   let loaded = $state({ containers: false, images: false, volumes: false })
   let busy = $state<Record<string, string>>({})
+  let disk = $state<Disk | null>(null)
+  let version = $state('')
 
   let logsFor = $state<Container | null>(null)
   let runOpen = $state(false)
@@ -60,11 +62,25 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
   }
 
   async function refreshStats() {
-    if (!status?.ok || tab !== 'containers' || !containers.some((c) => c.state === 'running')) return
+    if (!status?.ok || !containers.some((c) => c.state === 'running')) return
     try {
       stats = (await api.Stats()) ?? {}
     } catch {
       // stats are a nicety; the list still works without them
+    }
+  }
+
+  // One `system df` at a time; it can be slow.
+  let measuring = false
+  async function refreshDisk() {
+    if (!status?.ok || measuring) return
+    measuring = true
+    try {
+      disk = await api.DiskUsage()
+    } catch {
+      disk = null // a nicety, like stats
+    } finally {
+      measuring = false
     }
   }
 
@@ -98,6 +114,7 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
       await refreshReclaim()
       cleaning = false
       refreshImages()
+      refreshDisk()
     }
   }
 
@@ -145,15 +162,23 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
   const visible = () => document.visibilityState === 'visible'
 
   onMount(() => {
-    api.Status().then((s) => (status = s))
+    api.Status().then((s) => {
+      status = s
+      refreshDisk()
+    })
+    api.Version().then((v) => (version = v))
     api.CheckUpdate().then((r) => {
       if (r && localStorage.getItem(SKIP) !== r.version) update = r
     }).catch(() => {})
     const offStatus = EventsOn('docko:status', (s: Status) => {
       status = s
-      if (s.ok) refreshContainers()
+      if (s.ok) {
+        refreshContainers()
+        refreshDisk()
+      }
     })
     const offChanged = EventsOn('docko:changed', (kinds: string[]) => {
+      refreshDisk()
       if (kinds.includes('container')) refreshContainers().then(refreshStats)
       if (kinds.includes('image') && loaded.images) refreshImages()
       if (kinds.includes('image') && tab === 'images' && !cleaning) refreshReclaim()
@@ -162,7 +187,11 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
       if (kinds.includes('volume') && tab === 'volumes') refreshSizes()
     })
     // "Up 3 minutes" is relative text from docker; refresh it now and then.
-    const clock = setInterval(() => visible() && refreshContainers(), 30000)
+    const clock = setInterval(() => {
+      if (!visible()) return
+      refreshContainers()
+      refreshDisk() // build cache grows without an event
+    }, 30000)
     const sample = setInterval(() => visible() && refreshStats(), 5000)
     const onVisible = () => visible() && refreshContainers().then(refreshStats)
     document.addEventListener('visibilitychange', onVisible)
@@ -251,6 +280,11 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
   let shownImages = $derived(images.filter((i) => has(i.repo, i.tag, i.id)))
   let shownVolumes = $derived(volumes.filter((v) => has(v.name, ...(v.usedBy ?? []).map((u) => u.name))))
 
+  let live = $derived(containers.filter((c) => c.state === 'running'))
+  let total = $derived(usage(live.filter((c) => stats[c.id]).map((c) => stats[c.id])))
+  let sampled = $derived(live.some((c) => stats[c.id]))
+  const gib = (bytes: number) => `${(bytes / 1024 ** 3).toFixed(1)} GiB`
+
   const counts = $derived({ containers: containers.length, images: images.length, volumes: volumes.length })
   const tabs: { id: Tab; label: string }[] = [
     { id: 'containers', label: 'Containers' },
@@ -337,7 +371,7 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
   <header class="top" style="--wails-draggable: drag">
     <div class="brand"><Logo size={22} /><span>docko</span></div>
 
-    <nav class="tabs" style="--wails-draggable: no-drag">
+    <nav class="tabs">
       {#each tabs as t}
         <button class:on={tab === t.id} onclick={() => (tab = t.id)}>
           {t.label}
@@ -346,7 +380,7 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
       {/each}
     </nav>
 
-    <div class="right" style="--wails-draggable: no-drag">
+    <div class="right">
       <button class="btn ghost kbd" title="Search and actions" onclick={openPalette} disabled={!status?.ok}>
         <Search size={14} /><span class="lbl">Actions</span> <kbd>⌘K</kbd>
       </button>
@@ -441,13 +475,31 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
     {:else}
       <span class="dot dead"></span> {status.error}
     {/if}
-    {#if update}
-      <span class="update">
-        docko <span class="mono">{update.version}</span> is available
-        <button class="btn ghost" onclick={() => { openURL(update!.url); dismissUpdate() }}>Download</button>
-        <button class="btn ghost" onclick={dismissUpdate}>Dismiss</button>
-      </span>
-    {/if}
+    <span class="end">
+      {#if update}
+        <span class="update">
+          docko <span class="mono">{update.version}</span> is available
+          <button class="btn ghost" onclick={() => { openURL(update!.url); dismissUpdate() }}>Download</button>
+          <button class="btn ghost" onclick={dismissUpdate}>Dismiss</button>
+        </span>
+      {:else}
+        {#if status?.ok}
+          <span><span class="mono">{live.length}/{containers.length}</span> running</span>
+          {#if sampled}
+            <span class="sep">·</span>
+            <span title="CPU used by containers, where 100% is one core{status.cpus ? `; the engine has ${status.cpus}` : ''}">CPU <span class="mono">{total.cpu}</span></span>
+            <span class="sep">·</span>
+            <span title="Memory used by containers, of what the engine has">memory <span class="mono">{total.mem}{status.memory ? ` / ${gib(status.memory)}` : ''}</span></span>
+          {/if}
+          {#if disk}
+            <span class="sep wide">·</span>
+            <span class="wide" title={disk.detail}>disk <span class="mono">{disk.total}</span></span>
+          {/if}
+          {#if version}<span class="sep wide">·</span>{/if}
+        {/if}
+        {#if version}<span class="wide" title="docko version">docko <span class="mono">{version}</span></span>{/if}
+      {/if}
+    </span>
   </footer>
 </div>
 
@@ -473,6 +525,8 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
     display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 18px;
     padding: 0 12px 0 88px; height: 51px; flex: none; border-bottom: 1px solid var(--line);
   }
+  /* Only the controls opt out of dragging: .right spans most of the header. */
+  .top :global(:is(button, label)), .tabs { --wails-draggable: no-drag; }
   /* nudged 1px so the mark centres on the traffic lights (measured at y=25.5) */
   .brand { transform: translateY(1px); display: flex; align-items: center; gap: 8px; font-family: var(--head); font-weight: 700; font-size: 17px; letter-spacing: -0.02em; }
   .tabs { display: flex; gap: 2px; background: var(--surface-2); padding: 3px; border-radius: 10px; }
@@ -515,7 +569,10 @@ let toast = $state<{ text: string; bad: boolean } | null>(null)
 
   .bar { display: flex; align-items: center; gap: 7px; padding: 0 16px; height: 28px; border-top: 1px solid var(--line); font-size: 12px; }
   .bar .mono { font-size: 11px; color: var(--ink); }
-  .update { margin-left: auto; display: flex; align-items: center; gap: 4px; color: var(--ink); }
+  .bar { white-space: nowrap; overflow: hidden; }
+  .end { margin-left: auto; display: flex; align-items: center; gap: 7px; }
+  @media (max-width: 860px) { .wide { display: none; } }
+  .update { display: flex; align-items: center; gap: 4px; color: var(--ink); }
   .update .btn { height: 22px; padding: 0 8px; font-size: 12px; }
   .sep { color: var(--ink-3); }
 
